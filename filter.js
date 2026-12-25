@@ -15,18 +15,21 @@ function readJd(filePath) {
   const company = (raw.match(/^Company:\s*(.+)$/m) || [])[1]?.trim() || "Unknown Company";
   const role = (raw.match(/^Role:\s*(.+)$/m) || [])[1]?.trim() || "Unknown Role";
   const url = (raw.match(/^URL:\s*(.+)$/m) || [])[1]?.trim() || "";
+  const apply = (raw.match(/^Apply:\s*(.+)$/m) || [])[1]?.trim() || "";
   const body = raw
     .replace(/^Company:.*$/m, "")
     .replace(/^Role:.*$/m, "")
     .replace(/^URL:.*$/m, "")
     .replace(/^Location:.*$/m, "")
     .replace(/^Posted:.*$/m, "")
+    .replace(/^Apply:.*$/m, "")
     .trim();
   return {
     filePath,
     company,
     role,
     url,
+    apply,
     body,
     title: role.toLowerCase(),
     text: `${role}\n${body}`.toLowerCase(),
@@ -40,6 +43,9 @@ function has(text, pattern) {
 function rejectReason(jd) {
   const { title, text } = jd;
 
+  if (/easy apply/i.test(jd.apply || "") || has(text, /\beasy apply\b/)) {
+    return "Easy Apply listing";
+  }
   if (has(title, /\b(trainee|intern|fresher|junior)\b/) || has(text, /\b(freshers?|recent graduates?)\b.{0,40}(encouraged|apply)/)) {
     return "junior / trainee / fresher role";
   }

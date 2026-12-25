@@ -99,6 +99,10 @@ function cleanText(value) {
     .trim();
 }
 
+function isEasyApplyHtml(html) {
+  return /apply-link-onsite|easy-apply|Easy Apply/i.test(html || "");
+}
+
 function jobIdFromHref(href) {
   const match = String(href || "").match(/linkedin\.com\/(?:comm\/)?jobs\/view\/(\d+)/i);
   return match ? match[1] : null;
@@ -125,7 +129,8 @@ function parseEmailAlert(html) {
 
   $("a[href]").each((_, el) => {
     const href = $(el).attr("href") || "";
-    const text = cleanText($(el).text());
+    const rawText = $(el).text();
+    const text = cleanText(rawText);
     const jobId = jobIdFromHref(href);
 
     if (jobId) {
@@ -135,7 +140,9 @@ function parseEmailAlert(html) {
         company: "",
         location: "",
         url: `https://www.linkedin.com/jobs/view/${jobId}`,
+        easyApply: false,
       };
+      if (/\beasy apply\b/i.test(rawText)) card.easyApply = true;
       if (text.includes("·")) {
         const [left, right] = text.split("·");
         if (!card.title) card.title = cleanText(left);
@@ -252,6 +259,7 @@ function parseSearchCards(html) {
       location: cleanText($(el).find(".job-search-card__location").text()),
       url: `https://www.linkedin.com/jobs/view/${jobId}`,
       postedAt: parsePostedAt(timeEl.attr("datetime"), timeEl.text()),
+      easyApply: /easy apply/i.test($(el).text()),
     });
   });
   return cards;
@@ -291,6 +299,7 @@ async function fetchJobDetail(jobId) {
   const location = cleanText($(".topcard__flavor--bullet").first().text());
   const postedText = cleanText($(".posted-time-ago__text").first().text());
   const description = $("div.show-more-less-html__markup").text().trim();
+  const easyApply = isEasyApplyHtml(html);
 
   if (!description) return null;
   return {
@@ -299,6 +308,7 @@ async function fetchJobDetail(jobId) {
     company,
     location,
     postedAt: parsePostedAt("", postedText),
+    easyApply,
     url: `https://www.linkedin.com/jobs/view/${jobId}`,
     description,
   };
@@ -312,6 +322,7 @@ function mergeCard(target, incoming) {
     company: target.company && target.company !== "Unknown Company" ? target.company : incoming.company,
     location: target.location || incoming.location || "",
     postedAt: Math.max(target.postedAt || 0, incoming.postedAt || 0) || 0,
+    easyApply: Boolean(target.easyApply || incoming.easyApply),
     url: target.url || incoming.url,
   };
 }
@@ -324,9 +335,10 @@ function writeJobFile(job) {
   const outFile = path.join("input", `${slug}.txt`);
   const locationLine = job.location ? `Location: ${job.location}\n` : "";
   const postedLine = job.postedAt ? `Posted: ${formatPostedAt(job.postedAt)}\n` : "";
+  const applyLine = `Apply: ${job.easyApply ? "Easy Apply" : "Company site"}\n`;
   fs.writeFileSync(
     outFile,
-    `Company: ${job.company}\nRole: ${job.title}\nURL: ${job.url}\n${locationLine}${postedLine}\n${job.description}`
+    `Company: ${job.company}\nRole: ${job.title}\nURL: ${job.url}\n${locationLine}${postedLine}${applyLine}\n${job.description}`
   );
   return outFile;
 }
@@ -445,6 +457,11 @@ export async function fetchTodaysJobs() {
 
     if (!detail) {
       console.log(`  JD fetch failed for ${jobId}; saved email/search card details instead`);
+    }
+
+    if (job.easyApply) {
+      console.log(`  Skipped Easy Apply: ${job.company} — ${job.title}`);
+      continue;
     }
 
     const outFile = writeJobFile({ ...job, description: detail?.description || job.description });

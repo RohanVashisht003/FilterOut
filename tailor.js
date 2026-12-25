@@ -75,6 +75,7 @@ export function readJd(filePath) {
     .replace(/^URL:.*$/m, "")
     .replace(/^Location:.*$/m, "")
     .replace(/^Posted:.*$/m, "")
+    .replace(/^Apply:.*$/m, "")
     .trim();
   return { filePath, company, role, url, location, posted, body, text: `${role}\n${body}`.toLowerCase() };
 }
@@ -164,7 +165,7 @@ function skillHitCount(text, matched) {
   const lower = text.toLowerCase();
   return matched.reduce((count, key) => {
     const skill = RESUME_SKILLS.find((item) => item.key === key);
-    return count + (skill && hasAny(lower, skill.labels) ? 1 : 0);
+    return count + (skill && hasAny(lower, skill.labels) ? skill.weight : 0);
   }, 0);
 }
 
@@ -172,60 +173,80 @@ function reorderByMatch(items, matched, getText) {
   return [...items].sort((a, b) => skillHitCount(getText(b), matched) - skillHitCount(getText(a), matched));
 }
 
-function headlineFor(jd, matched) {
-  const role = jd.role.toLowerCase();
-  if (role.includes("frontend") || role.includes("front-end") || role.includes("front end")) {
-    return "Senior Full-Stack Developer | React.js • Next.js • TypeScript • Frontend Systems";
-  }
-  if (role.includes("backend") || role.includes("back-end") || role.includes("back end")) {
-    return "Senior Full-Stack Developer | Node.js • NestJS • APIs • PostgreSQL • Redis";
-  }
-  if (matched.includes("next") || matched.includes("react")) {
-    return "Senior Full-Stack Developer | React.js • Next.js • Node.js • TypeScript";
-  }
-  return "Senior Full-Stack Developer | React.js • Next.js • Node.js • TypeScript • Distributed Systems";
+function resumeSkillItems(base) {
+  return base.skills.flatMap((group) => group.items);
 }
 
-function summaryFor(jd, matched) {
-  const bits = [];
-  bits.push(
-    `Senior Full-Stack Software Developer with 4+ years of production experience building web platforms and backend services`
-  );
+function displaySkill(base, key) {
+  const skill = RESUME_SKILLS.find((item) => item.key === key);
+  if (!skill) return null;
+  const items = resumeSkillItems(base);
+  const found = items.find((item) => hasAny(item.toLowerCase(), skill.labels));
+  return found || null;
+}
 
-  const stack = [];
-  if (matched.includes("react")) stack.push("React.js");
-  if (matched.includes("next")) stack.push("Next.js");
-  if (matched.includes("typescript")) stack.push("TypeScript");
-  if (matched.includes("node")) stack.push("Node.js");
-  if (matched.includes("express")) stack.push("Express.js");
-  if (matched.includes("nestjs")) stack.push("NestJS");
-  if (stack.length === 1) bits[0] += ` using ${stack[0]}`;
-  else if (stack.length > 1) bits[0] += ` using ${stack.slice(0, -1).join(", ")}, and ${stack[stack.length - 1]}`;
-  bits[0] += ".";
+function matchedResumeSkills(base, matched) {
+  return [...matched]
+    .sort((a, b) => {
+      const weightA = RESUME_SKILLS.find((skill) => skill.key === a)?.weight || 0;
+      const weightB = RESUME_SKILLS.find((skill) => skill.key === b)?.weight || 0;
+      return weightB - weightA;
+    })
+    .map((key) => displaySkill(base, key))
+    .filter(Boolean);
+}
 
-  const apiBits = [];
-  if (matched.includes("rest")) apiBits.push("RESTful APIs");
-  if (matched.includes("graphql")) apiBits.push("GraphQL APIs");
-  if (matched.includes("postgres") || matched.includes("mysql") || matched.includes("mongodb") || matched.includes("sql")) {
-    apiBits.push("SQL and NoSQL data stores");
+function joinList(items) {
+  if (items.length <= 1) return items[0] || "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+function headlineFor(base, matched) {
+  const labels = matchedResumeSkills(base, matched).slice(0, 5);
+  if (!labels.length) return base.headline;
+  return `Senior Full-Stack Developer | ${labels.join(" • ")}`;
+}
+
+function evidenceBullets(base, matched) {
+  const bullets = base.experience.flatMap((job) => job.bullets);
+  return reorderByMatch(bullets, matched, (bullet) => bullet)
+    .filter((bullet) => skillHitCount(bullet, matched) > 0)
+    .slice(0, 2);
+}
+
+function summaryFor(base, jd, matched) {
+  const skills = matchedResumeSkills(base, matched);
+  const core = skills.slice(0, 6);
+  const sentences = [
+    `Senior Full-Stack Software Developer with 4+ years of production experience building web platforms and backend services${
+      core.length ? ` using ${joinList(core)}` : ""
+    }.`,
+  ];
+
+  const evidence = evidenceBullets(base, matched);
+  if (evidence.length) {
+    sentences.push(evidence[0]);
+    if (evidence[1] && evidence[1] !== evidence[0]) sentences.push(evidence[1]);
+  } else {
+    sentences.push(base.summary);
   }
-  if (matched.includes("redis")) apiBits.push("Redis caching");
-  if (apiBits.length) bits.push(`Hands-on work designing ${apiBits.join(", ")}.`);
 
-  const shipBits = [];
-  if (matched.includes("docker")) shipBits.push("Docker");
-  if (matched.includes("jenkins")) shipBits.push("Jenkins CI/CD");
-  if (matched.includes("aws")) shipBits.push("AWS");
-  if (matched.includes("newrelic")) shipBits.push("New Relic");
-  if (shipBits.length) bits.push(`Ships and operates services with ${shipBits.join(", ")}.`);
+  const ship = ["docker", "jenkins", "aws", "azure", "newrelic"]
+    .filter((key) => matched.includes(key))
+    .map((key) => displaySkill(base, key))
+    .filter(Boolean);
+  if (ship.length) {
+    sentences.push(`Ships and supports production services with ${joinList(ship)}.`);
+  }
 
-  if (matched.includes("ai-tools") || matched.includes("mcp")) {
-    bits.push(
+  if ((matched.includes("ai-tools") || matched.includes("mcp")) && displaySkill(base, "ai-tools")) {
+    sentences.push(
       "Uses Claude Code, Cursor, GitHub Copilot, and Codex in daily development, with manual review for security, correctness, and performance."
     );
   }
 
-  return bits.join(" ");
+  return sentences.join(" ");
 }
 
 function tailorResume(base, jd, analysis) {
@@ -246,8 +267,8 @@ function tailorResume(base, jd, analysis) {
 
   return {
     ...base,
-    headline: headlineFor(jd, matched),
-    summary: summaryFor(jd, matched),
+    headline: headlineFor(base, matched),
+    summary: summaryFor(base, jd, matched),
     skills,
     experience,
     projects,
@@ -270,8 +291,7 @@ function renderText(resume) {
   ];
 
   for (const job of resume.experience) {
-    lines.push(`${job.company} — ${job.title}`);
-    lines.push(`${job.location} | ${job.dates}`);
+    lines.push(`${job.company} — ${job.title}    ${job.location} | ${job.dates}`);
     for (const bullet of job.bullets) lines.push(`• ${bullet}`);
     lines.push("");
   }
@@ -284,29 +304,31 @@ function renderText(resume) {
   }
 
   lines.push("EDUCATION");
-  lines.push(`${resume.education.school} — ${resume.education.degree}`);
-  lines.push(`${resume.education.location} | ${resume.education.year}`);
+  lines.push(`${resume.education.school} — ${resume.education.degree}    ${resume.education.location} | ${resume.education.year}`);
   return lines.join("\n");
 }
 
 function renderHtml(resume, jd, analysis) {
   const skillHtml = resume.skills
-    .map((group) => `<p><strong>${group.label}:</strong> ${group.items.join(", ")}</p>`)
+    .map((group) => `<p><strong>${escapeHtml(group.label)}:</strong> ${escapeHtml(group.items.join(", "))}</p>`)
     .join("\n");
   const expHtml = resume.experience
     .map(
       (job) => `
-      <h3>${job.company} — ${job.title}</h3>
-      <p class="meta">${job.location} | ${job.dates}</p>
-      <ul>${job.bullets.map((bullet) => `<li>${bullet}</li>`).join("")}</ul>`
+      <div class="role">
+        <div class="role-head">
+          <strong>${escapeHtml(job.company)} — ${escapeHtml(job.title)}</strong>
+          <span>${escapeHtml(job.location)} | ${escapeHtml(job.dates)}</span>
+        </div>
+        <ul>${job.bullets.map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join("")}</ul>
+      </div>`
     )
     .join("\n");
   const projectHtml = resume.projects
     .map(
       (project) => `
-      <h3>${project.name}</h3>
-      <p class="meta">${project.stack}</p>
-      <ul><li>${project.bullet}</li></ul>`
+      <p class="project"><strong>${escapeHtml(project.name)}</strong> | ${escapeHtml(project.stack)}</p>
+      <ul><li>${escapeHtml(project.bullet)}</li></ul>`
     )
     .join("\n");
 
@@ -314,87 +336,194 @@ function renderHtml(resume, jd, analysis) {
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>${resume.name} — ${jd.company} — ${jd.role}</title>
+  <title>${escapeHtml(resume.name)} — ${escapeHtml(jd.company)} — ${escapeHtml(jd.role)}</title>
   <style>
-    body { font-family: Georgia, serif; max-width: 800px; margin: 32px auto; color: #111; line-height: 1.45; }
-    h1 { margin-bottom: 4px; }
-    h2 { border-bottom: 1px solid #ccc; padding-bottom: 4px; margin-top: 24px; }
-    h3 { margin-bottom: 0; }
-    .meta, .contact { color: #444; }
-    .banner { background: #f4f4f4; padding: 10px 12px; margin-bottom: 20px; font-family: sans-serif; font-size: 13px; }
+    body { font-family: Arial, Helvetica, sans-serif; max-width: 800px; margin: 28px auto; color: #222; line-height: 1.35; }
+    h1 { margin: 0; text-align: center; color: #1b365d; font-size: 26px; }
+    .headline, .contact { text-align: center; margin: 4px 0; }
+    .contact { color: #555; font-size: 13px; }
+    h2 { color: #1b365d; border-bottom: 1.5px solid #1b365d; padding-bottom: 3px; margin: 16px 0 8px; font-size: 13px; letter-spacing: 0.04em; }
+    .role { margin-bottom: 10px; }
+    .role-head, .edu { display: flex; justify-content: space-between; gap: 16px; }
+    ul { margin: 4px 0 0 18px; padding: 0; }
+    .project { margin: 8px 0 0; }
+    .banner { background: #f4f4f4; padding: 10px 12px; margin-bottom: 16px; font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="banner">Tailored for ${jd.company} — ${jd.role} · Fit ${analysis.score}% (${analysis.fit}) · Original resume was not changed</div>
-  <h1>${resume.name}</h1>
-  <p>${resume.headline}</p>
-  <p class="contact">${resume.location} | ${resume.email} | ${resume.phone} | ${resume.linkedin} | ${resume.github}</p>
-  <h2>Professional Summary</h2>
-  <p>${resume.summary}</p>
-  <h2>Technical Skills</h2>
+  <div class="banner">Tailored for ${escapeHtml(jd.company)} — ${escapeHtml(jd.role)} · Fit ${analysis.score}% (${analysis.fit}) · Original resume template kept</div>
+  <h1>${escapeHtml(resume.name)}</h1>
+  <p class="headline">${escapeHtml(resume.headline)}</p>
+  <p class="contact">${escapeHtml(resume.location)} | ${escapeHtml(resume.email)} | ${escapeHtml(resume.phone)} | ${escapeHtml(resume.linkedin)} | ${escapeHtml(resume.github)}</p>
+  <h2>PROFESSIONAL SUMMARY</h2>
+  <p>${escapeHtml(resume.summary)}</p>
+  <h2>TECHNICAL SKILLS</h2>
   ${skillHtml}
-  <h2>Professional Experience</h2>
+  <h2>PROFESSIONAL EXPERIENCE</h2>
   ${expHtml}
-  <h2>Key Projects</h2>
+  <h2>KEY PROJECTS</h2>
   ${projectHtml}
-  <h2>Education</h2>
-  <p>${resume.education.school} — ${resume.education.degree}<br />${resume.education.location} | ${resume.education.year}</p>
+  <h2>EDUCATION</h2>
+  <p class="edu"><span><strong>${escapeHtml(resume.education.school)}</strong> — ${escapeHtml(resume.education.degree)}</span><span>${escapeHtml(resume.education.location)} | ${escapeHtml(resume.education.year)}</span></p>
 </body>
 </html>`;
 }
 
-function writePdf(resume, outPath) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 36, size: "A4" });
-    const stream = fs.createWriteStream(outPath);
-    doc.pipe(stream);
-    const right = 559;
+function resumeFonts() {
+  const regular = "/System/Library/Fonts/Supplemental/Arial.ttf";
+  const bold = "/System/Library/Fonts/Supplemental/Arial Bold.ttf";
+  if (fs.existsSync(regular) && fs.existsSync(bold)) {
+    return { regularPath: regular, boldPath: bold, regular: "Resume", bold: "Resume-Bold" };
+  }
+  return { regular: "Helvetica", bold: "Helvetica-Bold" };
+}
 
-    doc.font("Times-Bold").fontSize(16).text(resume.name);
-    doc.font("Times-Roman").fontSize(10).text(resume.headline);
-    doc.fontSize(8).fillColor("#333").text(
-      `${resume.location} | ${resume.email} | ${resume.phone} | ${resume.linkedin} | ${resume.github}`
-    );
-    doc.moveDown(0.4).fillColor("#000");
+function registerResumeFonts(doc) {
+  const fonts = resumeFonts();
+  if (fonts.regularPath) {
+    doc.registerFont(fonts.regular, fonts.regularPath);
+    doc.registerFont(fonts.bold, fonts.boldPath);
+  }
+  return fonts;
+}
 
-    const section = (title) => {
-      doc.moveDown(0.25).font("Times-Bold").fontSize(10).text(title.toUpperCase());
-      doc.moveTo(36, doc.y).lineTo(right, doc.y).strokeColor("#999").stroke();
-      doc.moveDown(0.2).font("Times-Roman").fontSize(9).fillColor("#000");
-    };
+function drawResume(doc, resume, spacing) {
+  const fonts = registerResumeFonts(doc);
+  const left = 31;
+  const right = 564;
+  const width = right - left;
+  const navy = "#1b365d";
+  const body = "#222222";
+  const muted = "#555555";
 
-    section("Professional Summary");
-    doc.text(resume.summary, { align: "left" });
+  const section = (title) => {
+    doc.moveDown(spacing.section);
+    doc.font(fonts.bold).fontSize(10).fillColor(navy).text(title, left, doc.y, { width });
+    const lineY = doc.y + 1.5;
+    doc.moveTo(left, lineY).lineTo(right, lineY).strokeColor(navy).lineWidth(1).stroke();
+    doc.moveDown(spacing.afterRule).fillColor(body);
+  };
 
-    section("Technical Skills");
-    for (const group of resume.skills) {
-      doc.font("Times-Bold").text(`${group.label}: `, { continued: true });
-      doc.font("Times-Roman").text(group.items.join(", "));
-    }
+  const writeBullet = (text) => {
+    const bulletX = 36;
+    const textX = 42;
+    const textWidth = right - textX;
+    const y = doc.y;
+    doc.font(fonts.regular).fontSize(spacing.body).fillColor(body).text("•", bulletX, y, { lineBreak: false });
+    doc.text(text, textX, y, { width: textWidth, align: "left", lineGap: spacing.lineGap });
+    doc.moveDown(spacing.bulletGap);
+  };
 
-    section("Professional Experience");
-    for (const job of resume.experience) {
-      doc.font("Times-Bold").text(`${job.company} — ${job.title}`);
-      doc.font("Times-Italic").fontSize(8).text(`${job.location} | ${job.dates}`);
-      doc.font("Times-Roman").fontSize(9);
-      for (const bullet of job.bullets) doc.text(`• ${bullet}`);
-      doc.moveDown(0.15);
-    }
+  doc.font(fonts.bold).fontSize(19).fillColor(navy).text(resume.name, left, 34, { width, align: "center" });
+  doc.font(fonts.bold).fontSize(9.4).fillColor(body).text(resume.headline, left, doc.y + 3, { width, align: "center" });
+  doc.font(fonts.regular).fontSize(8.3).fillColor(muted).text(
+    `${resume.location}  |  ${resume.email}  |  ${resume.phone}  |  ${resume.linkedin}  |  ${resume.github}`,
+    left,
+    doc.y + 3,
+    { width, align: "center" }
+  );
+  doc.moveTo(left, doc.y + 7).lineTo(right, doc.y + 7).strokeColor(navy).lineWidth(1).stroke();
+  doc.y += 10;
 
-    section("Key Projects");
-    for (const project of resume.projects) {
-      doc.font("Times-Bold").text(`${project.name} | ${project.stack}`);
-      doc.font("Times-Roman").fontSize(9).text(`• ${project.bullet}`);
-    }
-
-    section("Education");
-    doc.font("Times-Bold").text(`${resume.education.school} — ${resume.education.degree}`);
-    doc.font("Times-Roman").text(`${resume.education.location} | ${resume.education.year}`);
-
-    doc.end();
-    stream.on("finish", resolve);
-    stream.on("error", reject);
+  section("PROFESSIONAL SUMMARY");
+  doc.font(fonts.regular).fontSize(spacing.body).fillColor(body).text(resume.summary, left, doc.y, {
+    width,
+    align: "left",
+    lineGap: spacing.lineGap,
   });
+
+  section("TECHNICAL SKILLS");
+  for (const group of resume.skills) {
+    doc.font(fonts.bold).fontSize(spacing.body).fillColor(body).text(`${group.label}: `, left, doc.y, {
+      continued: true,
+      width,
+      lineGap: spacing.lineGap,
+    });
+    doc.font(fonts.regular).text(group.items.join(", "));
+    doc.moveDown(spacing.skillGap);
+  }
+
+  section("PROFESSIONAL EXPERIENCE");
+  for (const job of resume.experience) {
+    const y = doc.y;
+    const dateText = `${job.location} | ${job.dates}`;
+    doc.font(fonts.bold).fontSize(9.3).fillColor(body).text(`${job.company} — ${job.title}`, left, y, {
+      width: width - 170,
+      lineBreak: false,
+    });
+    doc.font(fonts.bold).fontSize(8.5).text(dateText, left, y, { width, align: "right" });
+    doc.moveDown(0.18);
+    for (const bullet of job.bullets) writeBullet(bullet);
+    doc.moveDown(spacing.jobGap);
+  }
+
+  section("KEY PROJECTS");
+  for (const project of resume.projects) {
+    doc.font(fonts.bold).fontSize(9).fillColor(body).text(project.name, left, doc.y, { continued: true });
+    doc.font(fonts.regular).fontSize(8.5).text(`  |  ${project.stack}`);
+    writeBullet(project.bullet);
+    doc.moveDown(spacing.jobGap * 0.4);
+  }
+
+  section("EDUCATION");
+  const eduY = doc.y;
+  doc.font(fonts.bold).fontSize(9).fillColor(body).text(resume.education.school, left, eduY, { continued: true });
+  doc.font(fonts.regular).text(` — ${resume.education.degree}`);
+  doc.font(fonts.bold).fontSize(8.5).text(`${resume.education.location} | ${resume.education.year}`, left, eduY, {
+    width,
+    align: "right",
+  });
+}
+
+function renderPdfBuffer(resume, spacing) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 31, size: "A4" });
+    const chunks = [];
+    let pages = 1;
+    doc.on("data", (chunk) => chunks.push(chunk));
+    doc.on("pageAdded", () => {
+      pages += 1;
+    });
+    doc.on("end", () => resolve({ buffer: Buffer.concat(chunks), pages, bottom: doc.y }));
+    doc.on("error", reject);
+    drawResume(doc, resume, spacing);
+    doc.end();
+  });
+}
+
+async function writePdf(resume, outPath) {
+  const spacious = {
+    body: 9,
+    lineGap: 1.6,
+    section: 0.72,
+    afterRule: 0.38,
+    skillGap: 0.16,
+    bulletGap: 0.12,
+    jobGap: 0.28,
+  };
+  const medium = {
+    body: 8.8,
+    lineGap: 1.35,
+    section: 0.6,
+    afterRule: 0.32,
+    skillGap: 0.12,
+    bulletGap: 0.09,
+    jobGap: 0.22,
+  };
+  const compact = {
+    body: 8.6,
+    lineGap: 1.2,
+    section: 0.54,
+    afterRule: 0.3,
+    skillGap: 0.1,
+    bulletGap: 0.07,
+    jobGap: 0.18,
+  };
+
+  let chosen = await renderPdfBuffer(resume, spacious);
+  if (chosen.pages > 1) chosen = await renderPdfBuffer(resume, medium);
+  if (chosen.pages > 1) chosen = await renderPdfBuffer(resume, compact);
+  fs.writeFileSync(outPath, chosen.buffer);
 }
 
 function slugFor(jd) {
