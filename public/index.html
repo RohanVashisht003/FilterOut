@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Job automator</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: Georgia, serif; margin: 0; background: #f6f4ef; color: #1b1b1b; }
+    main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    p { line-height: 1.45; }
+    .card { background: #fff; border: 1px solid #ddd6c8; padding: 18px 20px; margin-top: 18px; }
+    label, button, input { font: inherit; }
+    button { background: #1b1b1b; color: #fff; border: 0; padding: 10px 14px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .muted { color: #5c584f; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; border-bottom: 1px solid #e6e0d4; padding: 8px 6px; vertical-align: top; }
+    a { color: #0b57d0; }
+    pre { white-space: pre-wrap; background: #f3efe6; padding: 10px; max-height: 180px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Job automator</h1>
+    <p class="muted">Upload your base resume, then run today’s LinkedIn job alerts. Roles scoring 55% or higher stay in an HTML report, each with a job link and a tailored resume PDF download.</p>
+
+    <section class="card">
+      <h2>1. Base resume PDF</h2>
+      <p id="resumeStatus" class="muted">Checking current resume…</p>
+      <form id="uploadForm">
+        <input id="resumeFile" type="file" accept="application/pdf,.pdf" required />
+        <button type="submit">Upload resume</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>2. Run today’s alerts</h2>
+      <p class="muted">This reads LinkedIn job-alert emails received on <span id="todayLabel">today</span>, opens each email’s View jobs / See all jobs pages, keeps the latest 100 listings by posting time, then keeps matches of 55% or higher and writes the HTML report.</p>
+      <button id="runBtn" type="button">Run today’s jobs</button>
+      <p><a href="/run">Or open /run</a></p>
+    </section>
+
+    <section class="card">
+      <h2>3. HTML report</h2>
+      <p id="resultStatus" class="muted">No run yet.</p>
+      <p><a id="applyLink" href="/output/apply.html" hidden>Open HTML report</a></p>
+      <div id="results"></div>
+    </section>
+
+    <section class="card">
+      <h2>Run log</h2>
+      <pre id="log">Idle.</pre>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

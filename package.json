@@ -1,0 +1,20 @@
+{
+  "type": "module",
+  "scripts": {
+    "fetch": "node fetch-from-gmail.js",
+    "filter": "node filter.js",
+    "tailor": "node tailor.js",
+    "pipeline": "node run.js",
+    "start": "node run.js",
+    "serve": "node server.js",
+    "report": "node -e \"import('./tailor.js').then(m => console.log(m.writeHtmlReport()))\""
+  },
+  "dependencies": {
+    "@google-cloud/local-auth": "^3.0.1",
+    "busboy": "^1.6.0",
+    "cheerio": "^1.2.0",
+    "googleapis": "^191.0.0",
+    "pdf-parse": "^2.4.5",
+    "pdfkit": "^0.15.2"
+  }
+}

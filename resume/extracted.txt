@@ -1,0 +1,54 @@
+Rohan Sharma
+Senior Full-Stack Developer | React.js • Next.js • Node.js • TypeScript • Distributed Systems
+Noida, India | sharmarohan544@gmail.com | +91 9818927571 | linkedin.com/in/rohansharma30 | github.com/RohanVashisht003
+PROFESSIONAL SUMMARY
+Senior Full-Stack Software Developer with 4+ years of production experience architecting high-concurrency web platforms, reusable UI
+systems, and scalable backend services using React.js, Next.js (SSR/SSG), TypeScript, Node.js, Express.js, and NestJS. Proven track
+record designing RESTful and GraphQL APIs, optimizing PostgreSQL, MySQL, MongoDB, and Redis caching layers, and shipping
+reliably with Docker, Jenkins CI/CD, AWS, and New Relic. Uses AI coding assistants (Claude Code, Cursor, GitHub Copilot, Codex) in
+daily development workflows for drafting, refactoring, and test scaffolding, paired with strict manual review for security, correctness, and
+performance.
+TECHNICAL SKILLS
+Frontend & UI: React.js, Next.js (SSR/SSG), TypeScript, JavaScript (ES6+), Redux Toolkit, Context API, RTK Query, Tailwind CSS, HTML5,
+CSS3, Responsive UI
+Backend & APIs: Node.js, Express.js, NestJS, Python (FastAPI/Flask fundamentals), RESTful APIs, GraphQL, Microservices, Event-Driven
+Systems, Apache Kafka
+Databases & Caching: PostgreSQL, MySQL, MongoDB, Redis (Caching, TTL & Key Optimization), SQL Query Optimization, Data Modeling
+Cloud, DevOps & APM: AWS (EC2, S3), Azure Blob Storage, Docker, Jenkins CI/CD, Git, GitHub, New Relic APM, Unit Testing, Postman, Jira
+AI-Assisted Dev: Claude Code, Cursor, GitHub Copilot, OpenAI Codex, Code/Test Generation & Review, AI Workflow Fundamentals (MCP/
+RAG basics)
+PROFESSIONAL EXPERIENCE
+Times Network (BCCL) — Software Developer 	Noida, India | Apr 2024 – Present
+Architected and launched high-traffic digital platforms from scratch using Next.js, React.js, and TypeScript with SSR/SSG rendering,
+reducing overall page load time by 30% and earning the Ace Performer Award.
+Built modular React.js component libraries and configuration-driven templates mapped to structured API contracts, accelerating cross-team
+feature delivery and improving Core Web Vitals.
+Optimized RESTful and GraphQL APIs alongside Redis caching and key/TTL alignment across multi-tenant services, cutting Redis memory
+usage by 40% and API payload sizes by 30%.
+Consolidated legacy mobile backend services into a unified Node.js, Express.js, and NestJS backend supporting multiple apps with New
+Relic observability and Docker deployments.
+Leveraged AI coding assistants (Claude Code, Cursor, GitHub Copilot, Codex) to accelerate refactoring, debugging, and unit test creation
+while enforcing manual code reviews for security and correctness.
+Anubudh EdTech LLP — Full-Stack Developer 	Remote | Oct 2022 – Apr 2024
+Developed responsive web interfaces and reporting dashboards in React.js and TypeScript backed by RESTful and GraphQL APIs built
+with Node.js and Express.js, using Axios and RTK Query.
+Refactored core React.js modules with reusable component patterns, custom hooks, and Redux state management to eliminate redundant
+re-renders and improve runtime responsiveness.
+Implemented scalable SQL and NoSQL database integrations (PostgreSQL, MySQL, MongoDB) and standardized error handling across
+backend services, earning team commendation for delivery quality.
+Automated containerized builds and deployments using Docker and Jenkins CI/CD pipelines; led Git pull-request reviews and resolved
+production issues alongside cross-functional teams.
+Coding Ninjas — Full-Stack Web Developer & Teaching Assistant 	Delhi, India | Jun 2021 – Dec 2022
+Developed responsive UIs using React.js, JavaScript (ES6+), HTML5, and CSS3 integrated with Node.js REST APIs; collaborated on bug
+triage, integration testing, and feature releases.
+Mentored 500+ students as a Teaching Assistant (Aug–Dec 2022), resolving 700+ technical doubts across React.js, Node.js, and
+JavaScript and earning the Ninja TA title (4.7/5 rating).
+KEY PROJECTS
+Multi-Tenant Backend Middleware & Common Services | Node.js, Express.js, NestJS, Redis, MongoDB, PostgreSQL, Docker
+Designed a reusable multi-tenant backend middleware and API integration layer serving multiple applications with host-based routing,
+centralized Redis caching, and standardized error handling.
+Data Aggregation Dashboard & Reporting Service | React.js, TypeScript, Node.js, PostgreSQL, Redis
+Built a high-volume data aggregation service and reporting dashboard backed by PostgreSQL and Redis caching, cutting redundant
+downstream API calls by 40% and improving response latency.
+EDUCATION
+Dr. A.P.J. Abdul Kalam Technical University (AKTU) — B.Tech in Computer Science & Engineering 	Lucknow, India | 2019
